@@ -4,7 +4,7 @@ services:
     image: device-reg-rehearsal
     ports:
       - "8000:8000"
-    # 确保容器内 IPv6 可用（样例端需要真实 IPv6 套接字）
+    # 保留容器内 IPv6（样例端与跨族演练都需要真实 IPv6 套接字）
     sysctls:
       - net.ipv6.conf.all.disable_ipv6=0
     environment:
@@ -13,3 +13,8 @@ services:
       # 设备端拨号目标（默认本机回环，双栈都在同一容器内演练）
       V6_TARGET: "::1"
       V4_TARGET: "127.0.0.1"
+      # 跨族会话恢复演练的临时监听绑定地址（端口由每轮自行分配）
+      BIND_V6: "::"
+      BIND_V4: "0.0.0.0"
+    # 若宿主机内核未启用 IPv6，容器回环也会缺 IPv6：此时跨族演练会
+    # 明确报告连接失败并说明无法判断，按需在宿主机启用 IPv6 后重试。

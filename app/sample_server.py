@@ -85,6 +85,7 @@ class SampleCloud:
         self._counts: dict[str, dict[str, int]] = {}
 
         self.listeners: list[dict] = []
+        self._listen_socks: list[socket.socket] = []
 
     # ---- 当次演练配置与实收统计 -------------------------------------
 
@@ -104,6 +105,10 @@ class SampleCloud:
         self._listen(socket.AF_INET6, bind_v6, "ipv6")
         self._listen(socket.AF_INET, bind_v4, "ipv4")
 
+    def close(self) -> None:
+        for s in self._listen_socks:
+            _close(s)
+
     def _listen(self, family_const, addr: str, label: str) -> None:
         try:
             s = socket.socket(family_const, socket.SOCK_STREAM)
@@ -112,9 +117,11 @@ class SampleCloud:
                 s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
             s.bind((addr, self.port))
             s.listen(64)
+            self._listen_socks.append(s)
         except Exception as exc:  # 例如容器未启用 IPv6
             print(f"[sample-cloud] {label} listen on [{addr}]:{self.port} "
                   f"failed: {exc}", flush=True)
+            _close(s)
             return
         self.listeners.append({"family": label, "addr": addr, "port": self.port})
         threading.Thread(target=self._accept_loop, args=(s, label),
